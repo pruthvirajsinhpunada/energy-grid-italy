@@ -58,12 +58,32 @@ jupyter lab notebooks/01_eda.ipynb
 
 ## Results
 
-| Model | Horizon | RMSE (MW) | MAPE |
+Load forecasting, hourly national load:
+
+| Model | Task | RMSE (MW) | MAPE |
 |---|---|---|---|
-| Seasonal naive (R) | 14 d | _tbd_ | _tbd_ |
-| ETS (R) | 14 d | _tbd_ | _tbd_ |
-| ARIMA + Fourier (R) | 14 d | _tbd_ | _tbd_ |
-| Gradient boosting (Py) | 14 d | _tbd_ | _tbd_ |
+| Seasonal naive (R) | 14-day holdout, single origin | 7,377 | 17.8% |
+| ARIMA + Fourier (R) | 14-day holdout, single origin | 6,635 | 15.4% |
+| ETS (R) | 14-day holdout, single origin | 4,946 | 11.0% |
+| **LightGBM (Py)** | **day-ahead, 60-day rolling backtest, daily retrain** | **1,324** | **3.51%** |
+
+Horizons differ by design: the R models answer "how far can classical stats
+see?", LightGBM answers the operational day-ahead question the market runs on.
+
+Battery arbitrage (perfect price foresight, 40 MWh / 10 MW / 90% RTE):
+
+| Metric | Value |
+|---|---|
+| Days optimized | 1,001 |
+| Total profit | € 2,042,718 |
+| Mean daily | € 2,041 |
+| Best day | € 6,722 (2026-04-04) |
+
+## Known data gaps
+
+- Day-ahead prices missing 2025-01 → 2025-09 (source gap on energy-charts
+  for Italian bidding zones; GME backfill planned).
+- 3 × 2h load gaps at autumn DST transitions, linearly interpolated in R.
 
 ## Roadmap
 

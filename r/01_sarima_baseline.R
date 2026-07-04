@@ -18,7 +18,12 @@ library(ggplot2)
 hourly <- read_csv("../powerbi/mart_hourly.csv") |>
   mutate(ts_utc = as_datetime(ts_utc)) |>
   as_tsibble(index = ts_utc) |>
-  fill_gaps()
+  fill_gaps() |>
+  # a handful of NA hours (DST transitions) -- linear interpolation,
+  # STL/ARIMA require a complete series
+  mutate(load_mw = approx(x = which(!is.na(load_mw)),
+                          y = load_mw[!is.na(load_mw)],
+                          xout = seq_along(load_mw))$y)
 
 # ---- Train / test split: last 14 days held out -------------------------
 cutoff <- max(hourly$ts_utc) - days(14)
