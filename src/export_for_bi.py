@@ -43,6 +43,16 @@ def main() -> None:
         )
         n = con.execute(f"SELECT count(*) FROM ({query})").fetchone()[0]
         print(f"wrote {out_file.name}: {n} rows")
+
+    # Small committed extract so the deployed Streamlit app needs no warehouse
+    app_dir = ROOT / "data" / "app"
+    app_dir.mkdir(parents=True, exist_ok=True)
+    app_parquet = app_dir / "mart_hourly.parquet"
+    con.execute(
+        f"COPY (SELECT * FROM mart_hourly ORDER BY ts_utc) "
+        f"TO '{app_parquet}' (FORMAT PARQUET, COMPRESSION ZSTD)"
+    )
+    print(f"wrote {app_parquet.relative_to(ROOT)} for Streamlit deploy")
     con.close()
 
 

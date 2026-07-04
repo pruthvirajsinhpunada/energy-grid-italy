@@ -11,3 +11,4 @@ r/baseline_accuracy.csv
 .DS_Store
 .Rhistory
 .RData
+!data/app/*.parquet

@@ -41,9 +41,13 @@ class EnergyChartsSource:
                 )
                 if resp.status_code == 429:
                     wait = 60 * (attempt + 1)
-                    print(f"  429 rate-limited, sleeping {wait}s")
+                    print(f"  429 rate-limited, sleeping {wait}s", flush=True)
                     time.sleep(wait)
                     continue
+                if resp.status_code == 404:
+                    # Source has no data for this slice (e.g. Italian price
+                    # zones missing on energy-charts for parts of 2025).
+                    return {}
                 resp.raise_for_status()
                 return resp.json()
             except (requests.RequestException, ValueError) as exc:
@@ -59,6 +63,8 @@ class EnergyChartsSource:
         payload = self._get(
             "public_power", {"country": "it", "start": start, "end": end}
         )
+        if not payload:
+            return pd.DataFrame(columns=["ts_utc", "load_mw"])
         series = {p["name"]: p["data"] for p in payload["production_types"]}
         if "Load" not in series:
             raise KeyError(f"'Load' missing; got {list(series)}")
@@ -75,6 +81,8 @@ class EnergyChartsSource:
         payload = self._get(
             "price", {"bzn": BIDDING_ZONE, "start": start, "end": end}
         )
+        if not payload:
+            return pd.DataFrame(columns=["ts_utc", "price_eur_mwh"])
         df = pd.DataFrame(
             {
                 "ts_utc": pd.to_datetime(payload["unix_seconds"], unit="s", utc=True),
@@ -111,25 +119,35 @@ def download(start: str, end: str) -> None:
     source = EnergyChartsSource()
 
     for kind, fetch in (("load", source.load), ("price", source.price)):
-        frames = []
         for first, last in month_range(start, end):
             out = RAW_DIR / f"{kind}_{first[:7]}.parquet"
             if out.exists():
-                print(f"skip {out.name} (exists)")
-                frames.append(pd.read_parquet(out))
+                print(f"skip {out.name} (exists)", flush=True)
                 continue
             df = fetch(first, last)
+            if df.empty:
+                print(f"no data for {kind} {first[:7]} (source gap), skipping",
+                      flush=True)
+                time.sleep(REQUEST_PAUSE_S)
+                continue
             df.to_parquet(out, index=False)
-            frames.append(df)
-            print(f"wrote {out.name}: {len(df)} rows")
+            print(f"wrote {out.name}: {len(df)} rows", flush=True)
             time.sleep(REQUEST_PAUSE_S)
 
-        full = pd.concat(frames).drop_duplicates("ts_utc").sort_values("ts_utc")
+        # Combine from EVERYTHING on disk, not just this run's window,
+        # so partial re-runs never shrink the full file.
+        monthly = sorted(RAW_DIR.glob(f"{kind}_2*.parquet"))
+        full = (
+            pd.concat([pd.read_parquet(f) for f in monthly])
+            .drop_duplicates("ts_utc")
+            .sort_values("ts_utc")
+        )
         combined = RAW_DIR / f"{kind}_full.parquet"
         full.to_parquet(combined, index=False)
         print(
-            f"== {kind}: {len(full)} rows, "
-            f"{full.ts_utc.min()} -> {full.ts_utc.max()} -> {combined.name}"
+            f"== {kind}: {len(full)} rows from {len(monthly)} files, "
+            f"{full.ts_utc.min()} -> {full.ts_utc.max()} -> {combined.name}",
+            flush=True,
         )
 
 
