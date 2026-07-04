@@ -12,3 +12,4 @@ r/baseline_accuracy.csv
 .Rhistory
 .RData
 !data/app/*.parquet
+data/external/

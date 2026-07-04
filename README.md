@@ -74,15 +74,16 @@ Battery arbitrage (perfect price foresight, 40 MWh / 10 MW / 90% RTE):
 
 | Metric | Value |
 |---|---|
-| Days optimized | 1,001 |
-| Total profit | € 2,042,718 |
-| Mean daily | € 2,041 |
-| Best day | € 6,722 (2026-04-04) |
+| Days optimized | 1,273 |
+| Total profit | € 2,615,069 |
+| Mean daily | € 2,054 |
+| Best day | € 6,750 (2025-01-20) |
 
-## Known data gaps
+## Data notes
 
-- Day-ahead prices missing 2025-01 → 2025-09 (source gap on energy-charts
-  for Italian bidding zones; GME backfill planned).
+- energy-charts lacks Italian zone prices for 2025-01 → 2025-09; backfilled
+  from official GME "MGP Prezzi" XMLs (`src/parse_gme.py`) — price coverage
+  is now 100% for 2023 → 2026-06.
 - 3 × 2h load gaps at autumn DST transitions, linearly interpolated in R.
 
 ## Roadmap
