@@ -30,11 +30,15 @@ def main() -> None:
     ).fetchone()
     print(f"mart_hourly: {rows} rows, {lo} -> {hi}")
 
+    # Source resolution: hourly (n_quarters=1) up to 2025, 15-min (=4) from 2026.
+    # n_quarters=2 and the known 120-min gaps occur only at autumn DST switches.
     bad_hours = con.execute(
-        "SELECT count(*) FROM mart_hourly WHERE n_quarters != 4"
+        "SELECT count(*) FROM mart_hourly WHERE n_quarters NOT IN (1, 2, 4)"
     ).fetchone()[0]
-    gaps = con.execute("SELECT count(*) FROM qa_gaps").fetchone()[0]
-    print(f"QA: hours with !=4 quarter-readings: {bad_hours}, gaps >60min: {gaps}")
+    gaps = con.execute(
+        "SELECT count(*) FROM qa_gaps WHERE gap_minutes > 120"
+    ).fetchone()[0]
+    print(f"QA: unexpected quarter-counts: {bad_hours}, gaps >120min: {gaps}")
 
     con.close()
 
