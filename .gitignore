@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+data/raw/*.parquet
+data/processed/*.duckdb
+data/processed/*.duckdb.wal
+powerbi/*.csv
+r/*.png
+r/baseline_accuracy.csv
+.DS_Store
+.Rhistory
+.RData
